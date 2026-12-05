@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dandy's Pancakes: Pancake Cafe</title>
+  <title>Fluffy Whisk: Pancake Cafe</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet" />
@@ -390,7 +390,10 @@
     #screen-story {
       flex-direction: column;
       justify-content: space-between;
-      padding: 14px 18px 18px;
+      padding: 12px 18px 16px;
+      gap: 10px;
+      min-height: 0;
+      overflow-y: auto;
     }
 
     .story-top-banner {
@@ -398,7 +401,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(255, 253, 249, 0.9);
+      background: rgba(255, 253, 249, 0.92);
       border: 3px solid #FFF;
       border-radius: var(--radius-pill);
       padding: 7px 16px;
@@ -406,17 +409,20 @@
       max-width: 980px;
       width: 100%;
       margin: 0 auto;
+      flex-shrink: 0;
     }
 
     .story-stage {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: clamp(160px, 34vh, 275px);
       display: flex;
       align-items: flex-end;
       justify-content: space-around;
       max-width: 980px;
       width: 100%;
       margin: 0 auto;
-      padding: 10px 10px 0;
+      padding: 6px 10px 0;
       gap: 14px;
     }
 
@@ -440,8 +446,8 @@
 
     .portrait-frame {
       position: relative;
-      width: clamp(138px, 23vw, 215px);
-      height: clamp(138px, 23vw, 215px);
+      width: clamp(124px, 18vw, 196px);
+      height: clamp(124px, 18vw, 196px);
       border-radius: 30px;
       background: rgba(255, 253, 249, 0.92);
       border: 4px solid #FFF;
@@ -473,14 +479,18 @@
     }
 
     .dialogue-box {
+      position: relative;
+      z-index: 25;
+      flex-shrink: 0;
       max-width: 980px;
       width: 100%;
       margin: 0 auto;
-      background: rgba(255, 253, 249, 0.96);
+      background: rgba(255, 253, 249, 0.98);
       border: 4px solid #FFF;
       border-radius: var(--radius-xl);
-      padding: 16px 20px 18px;
+      padding: 16px 22px 18px;
       box-shadow: var(--shadow-card), 0 0 0 3px var(--pink-soft);
+      cursor: pointer;
     }
 
     .speaker-pill {
@@ -495,9 +505,9 @@
     }
 
     .dialogue-text {
-      font-size: clamp(1rem, 2.2vw, 1.2rem);
+      font-size: clamp(1rem, 1.65vw, 1.25rem);
       line-height: 1.45;
-      min-height: 54px;
+      min-height: 48px;
       color: var(--cocoa-dark);
     }
 
@@ -532,7 +542,33 @@
       align-items: center;
       justify-content: space-between;
       margin-top: 12px;
-      gap: 10px;
+      gap: 12px;
+    }
+
+    .btn-continue-story {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 22px;
+      border-radius: var(--radius-pill);
+      border: 3px solid #FFF;
+      background: linear-gradient(180deg, #FF9EB5 0%, #FF7597 100%);
+      color: #FFF;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #C94A6B, 0 8px 16px rgba(201, 74, 107, 0.25);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-continue-story:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-continue-story:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #C94A6B;
     }
 
     /* --- SCREEN 3: PANCAKE KITCHEN + PERSISTENT SIDE "CHECK ORDER" TICKET --- */
@@ -1179,8 +1215,8 @@
         <div id="story-text" class="dialogue-text"></div>
         <div id="story-choices" class="choices-row"></div>
         <div class="dialogue-footer">
-          <span id="story-hint" style="font-size:0.78rem; color:var(--cocoa-mid);">Tap Next to continue</span>
-          <button id="btn-story-next" class="icon-btn">Next ▶</button>
+          <span id="story-hint" style="font-size:0.82rem; color:var(--cocoa-mid);">Click Continue, the dialogue box, or press Space / Enter</span>
+          <button id="btn-story-next" type="button" class="btn-continue-story">Continue ▶</button>
         </div>
       </div>
     </section>
@@ -1636,21 +1672,27 @@
     }
 
     function downloadSingleCharacterPng(charId, emotion) {
+      const charInfo = CHARACTERS[charId];
+      if (!charInfo) return;
       const canvas = renderCharacterCanvas(charId, emotion, 256);
       const link = document.createElement("a");
       link.download = `${charId}_${emotion}.png`;
       link.href = canvas.toDataURL("image/png");
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      sound.sfxBlip(740);
+      showToast(`Downloaded ${charId}_${emotion}.png`);
     }
 
     function downloadAll24CharacterPngs() {
       let delay = 0;
       Object.keys(CHARACTERS).forEach((charId) => {
-        EMOTIONS.forEach((emo) => {
+        EMOTIONS.forEach((emotion) => {
           setTimeout(() => {
-            downloadSingleCharacterPng(charId, emo);
+            downloadSingleCharacterPng(charId, emotion);
           }, delay);
-          delay += 90;
+          delay += 120;
         });
       });
       showToast("Downloading all 24 character emotion PNGs...");
