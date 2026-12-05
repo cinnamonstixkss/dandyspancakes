@@ -1,0 +1,2924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluffy Whisk: Pancake Cafe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & GLOBAL TYPOGRAPHY (FREDOKA ONE)
+       ========================================================================== */
+    :root {
+      --font-display: 'Fredoka One', 'Trebuchet MS', 'Comic Sans MS', cursive, sans-serif;
+      --cream-bg: #FFF8F0;
+      --cream-card: #FFFDF9;
+      --pink-soft: #FFD6E0;
+      --pink-main: #FF8FA3;
+      --pink-dark: #D95D78;
+      --butter-yellow: #FFE699;
+      --butter-deep: #F4B942;
+      --mint-soft: #C7F9CC;
+      --mint-dark: #2D8A56;
+      --sky-soft: #D0EBFF;
+      --lavender-soft: #E5DBFF;
+      --cocoa-dark: #5C3A21;
+      --cocoa-mid: #8A5A36;
+      --border-cocoa: #7A4E2D;
+      --shadow-soft: 0 10px 26px rgba(92, 58, 33, 0.14);
+      --shadow-card: 0 8px 0 rgba(122, 78, 45, 0.14), 0 14px 28px rgba(92, 58, 33, 0.14);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: var(--font-display);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--cream-bg);
+      color: var(--cocoa-dark);
+    }
+
+    /* ==========================================================================
+       2. GAME CONTAINER & SCENE BACKGROUNDS
+       ========================================================================== */
+    #game-app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #FFE8EE 0%, #FFF6E5 55%, #FCE2C4 100%);
+    }
+
+    .scene-bg {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transition: opacity 0.45s ease, transform 0.6s ease;
+      z-index: 0;
+    }
+
+    .scene-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 248, 240, 0.36) 0%, rgba(255, 248, 240, 0.14) 55%, rgba(92, 58, 33, 0.24) 100%);
+      pointer-events: none;
+    }
+
+    #particle-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 45;
+    }
+
+    .floating-particle {
+      position: absolute;
+      font-size: 1.45rem;
+      animation: particleRise 1.25s ease-out forwards;
+      filter: drop-shadow(0 3px 6px rgba(92, 58, 33, 0.2));
+    }
+
+    @keyframes particleRise {
+      0% { transform: translate(-50%, -50%) scale(0.55) rotate(0deg); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% - 92px)) scale(1.22) rotate(var(--rot, 24deg)); opacity: 0; }
+    }
+
+    /* ==========================================================================
+       3. TOP HUD BAR ("Now Playing: Pop - ILLIT (Instrumental)", Cook, Shift, Coins)
+       ========================================================================== */
+    .top-hud {
+      position: relative;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(255, 253, 249, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 3px solid var(--pink-soft);
+      box-shadow: 0 4px 14px rgba(92, 58, 33, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--butter-yellow);
+      border: 2.5px solid #FFF;
+      box-shadow: 0 3px 0 rgba(122, 78, 45, 0.16);
+      font-size: 0.84rem;
+      color: var(--cocoa-dark);
+      white-space: nowrap;
+    }
+
+    .badge-pill.pink {
+      background: var(--pink-soft);
+      color: var(--pink-dark);
+    }
+
+    .badge-pill.mint {
+      background: var(--mint-soft);
+      color: var(--mint-dark);
+    }
+
+    .now-playing-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, #FFE5EC 0%, #FFF0F5 50%, #FFE5EC 100%);
+      border: 2.5px solid var(--pink-main);
+      box-shadow: 0 3px 0 rgba(217, 93, 120, 0.18);
+      font-size: 0.8rem;
+      color: var(--pink-dark);
+      max-width: 265px;
+      overflow: hidden;
+    }
+
+    .music-note-bounce {
+      display: inline-block;
+      animation: noteBounce 1.1s ease-in-out infinite alternate;
+      flex-shrink: 0;
+    }
+
+    @keyframes noteBounce {
+      0% { transform: translateY(1px) scale(0.95) rotate(-8deg); }
+      100% { transform: translateY(-2px) scale(1.12) rotate(10deg); }
+    }
+
+    .now-playing-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 2.5px solid #FFF;
+      background: linear-gradient(180deg, #FFB3C6 0%, #FF8FA3 100%);
+      color: #FFF;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--pink-dark);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .icon-btn:hover { transform: translateY(-1px); }
+    .icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--pink-dark);
+    }
+
+    .icon-btn.secondary {
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFE8EE 100%);
+      color: var(--cocoa-dark);
+      border-color: var(--pink-soft);
+      box-shadow: 0 3px 0 #E0B8C2;
+    }
+
+    .icon-btn.cook-btn {
+      background: linear-gradient(180deg, #D8F3DC 0%, #95D5B2 100%);
+      color: #1B4332;
+      border-color: #FFF;
+      box-shadow: 0 3px 0 #40916C;
+    }
+
+    .vol-slider {
+      width: 68px;
+      accent-color: var(--pink-dark);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       4. SCREENS (PLAY MENU, STORY VISUAL NOVEL, KITCHEN, SHIFT UPGRADES, ENDING)
+       ========================================================================== */
+    .screen {
+      position: relative;
+      z-index: 10;
+      display: none;
+      width: 100%;
+      height: calc(100vh - 54px);
+      overflow-y: auto;
+    }
+
+    .screen.active {
+      display: flex;
+      animation: screenIn 0.3s ease;
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- SCREEN 1: PLAY MENU --- */
+    #screen-menu {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .menu-card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(255, 253, 249, 0.94);
+      backdrop-filter: blur(8px);
+      border: 4px solid #FFF;
+      border-radius: var(--radius-xl);
+      padding: 24px 24px 26px;
+      box-shadow: var(--shadow-card), 0 0 0 4px var(--pink-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-wrap {
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: logoBob 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes logoBob {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-6px); }
+    }
+
+    #menu-logo-img {
+      max-width: 320px;
+      max-height: 155px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 12px rgba(92, 58, 33, 0.16));
+    }
+
+    .logo-fallback {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .logo-fallback-title {
+      font-size: clamp(1.9rem, 5vw, 2.55rem);
+      line-height: 1.05;
+      color: var(--pink-dark);
+      text-shadow:
+        -3px -3px 0 #FFF,
+         3px -3px 0 #FFF,
+        -3px  3px 0 #FFF,
+         3px  3px 0 #FFF,
+         0 6px 0 var(--pink-soft);
+    }
+
+    .logo-fallback-tag {
+      background: var(--butter-yellow);
+      color: var(--cocoa-dark);
+      border: 2.5px solid #FFF;
+      border-radius: var(--radius-pill);
+      padding: 4px 16px;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 0 rgba(122, 78, 45, 0.15);
+    }
+
+    .btn-play-main {
+      width: 100%;
+      max-width: 280px;
+      padding: 15px 28px;
+      border-radius: var(--radius-pill);
+      border: 4px solid #FFF;
+      background: linear-gradient(180deg, #FF9EB5 0%, #FF7597 100%);
+      color: #FFF;
+      font-size: 1.42rem;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #C94A6B, 0 14px 24px rgba(201, 74, 107, 0.3);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-play-main:hover { transform: translateY(-2px) scale(1.02); }
+    .btn-play-main:active {
+      transform: translateY(4px) scale(0.98);
+      box-shadow: 0 3px 0 #C94A6B;
+    }
+
+    .menu-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+    }
+
+    .menu-sub-btn {
+      padding: 9px 15px;
+      border-radius: var(--radius-pill);
+      border: 2.5px solid var(--pink-soft);
+      background: #FFF8F0;
+      color: var(--cocoa-dark);
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #E6CCB2;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .menu-sub-btn:hover {
+      background: #FFF0F5;
+      transform: translateY(-1px);
+    }
+
+    .menu-sub-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #E6CCB2;
+    }
+
+    .cast-preview-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-radius: var(--radius-lg);
+      background: #FFF6EA;
+      border: 2px solid #F3D5B5;
+      font-size: 0.78rem;
+      color: var(--cocoa-mid);
+    }
+
+    /* --- SCREEN 2: STORY VISUAL NOVEL STAGE --- */
+    #screen-story {
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 18px 18px;
+    }
+
+    .story-top-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 253, 249, 0.9);
+      border: 3px solid #FFF;
+      border-radius: var(--radius-pill);
+      padding: 7px 16px;
+      box-shadow: var(--shadow-soft);
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .story-stage {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 10px 10px 0;
+      gap: 14px;
+    }
+
+    .character-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
+    }
+
+    .character-slot.inactive {
+      opacity: 0.72;
+      transform: scale(0.94);
+      filter: brightness(0.94);
+    }
+
+    .character-slot.active {
+      opacity: 1;
+      transform: scale(1.03) translateY(-4px);
+    }
+
+    .portrait-frame {
+      position: relative;
+      width: clamp(138px, 23vw, 215px);
+      height: clamp(138px, 23vw, 215px);
+      border-radius: 30px;
+      background: rgba(255, 253, 249, 0.92);
+      border: 4px solid #FFF;
+      box-shadow: 0 10px 22px rgba(92, 58, 33, 0.2);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .portrait-frame img,
+    .portrait-frame canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .char-name-tag {
+      margin-top: -12px;
+      z-index: 2;
+      padding: 4px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--butter-yellow);
+      border: 2.5px solid #FFF;
+      box-shadow: 0 3px 0 rgba(122, 78, 45, 0.18);
+      font-size: 0.86rem;
+      color: var(--cocoa-dark);
+    }
+
+    .dialogue-box {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      background: rgba(255, 253, 249, 0.96);
+      border: 4px solid #FFF;
+      border-radius: var(--radius-xl);
+      padding: 16px 20px 18px;
+      box-shadow: var(--shadow-card), 0 0 0 3px var(--pink-soft);
+    }
+
+    .speaker-pill {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--pink-main);
+      color: #FFF;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      box-shadow: 0 3px 0 var(--pink-dark);
+    }
+
+    .dialogue-text {
+      font-size: clamp(1rem, 2.2vw, 1.2rem);
+      line-height: 1.45;
+      min-height: 54px;
+      color: var(--cocoa-dark);
+    }
+
+    .choices-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .choice-btn {
+      flex: 1 1 220px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 2.5px solid var(--pink-main);
+      background: #FFF5F8;
+      color: var(--cocoa-dark);
+      font-size: 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #F2B5C4;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .choice-btn:hover {
+      background: #FFE5EC;
+      transform: translateY(-2px);
+    }
+
+    .dialogue-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      gap: 10px;
+    }
+
+    /* --- SCREEN 3: PANCAKE KITCHEN + PERSISTENT SIDE "CHECK ORDER" TICKET --- */
+    #screen-kitchen {
+      padding: 12px 16px 16px;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .kitchen-main-col {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255, 253, 249, 0.93);
+      border: 4px solid #FFF;
+      border-radius: var(--radius-xl);
+      padding: 14px 18px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kitchen-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 2px dashed #E6CCB2;
+      padding-bottom: 8px;
+    }
+
+    .step-progress-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .step-chip {
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: #F3E9DD;
+      color: var(--cocoa-mid);
+      font-size: 0.78rem;
+      border: 2px solid transparent;
+    }
+
+    .step-chip.active {
+      background: var(--butter-yellow);
+      color: var(--cocoa-dark);
+      border-color: var(--butter-deep);
+    }
+
+    .step-chip.done {
+      background: var(--mint-soft);
+      color: var(--mint-dark);
+    }
+
+    .station-stage {
+      flex: 1;
+      min-height: 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFF4E6 100%);
+      border: 3px solid #F3D5B5;
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      position: relative;
+    }
+
+    /* Ceramic Mixing Bowl */
+    .bowl-arena {
+      position: relative;
+      width: 240px;
+      height: 185px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .bowl-arena:active { cursor: grabbing; }
+
+    .bowl-back-rim {
+      position: absolute;
+      bottom: 58px;
+      width: 204px;
+      height: 36px;
+      border-radius: 50%;
+      background: #E8C7A8;
+      border: 3px solid var(--border-cocoa);
+    }
+
+    .bowl-batter-clip {
+      position: absolute;
+      bottom: 64px;
+      width: 188px;
+      height: 28px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #FFF9EB;
+      border: 2px solid #D4A373;
+    }
+
+    .bowl-batter-fill {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, #FFFDF5 0%, #FFE89E 65%, #F6C860 100%);
+      transform-origin: center;
+      transition: transform 0.14s ease-out;
+    }
+
+    .bowl-swirl-ring {
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      border: 2.5px dashed rgba(217, 130, 43, 0.45);
+      transition: transform 0.12s linear;
+    }
+
+    .bowl-front-body {
+      position: relative;
+      z-index: 2;
+      margin-top: 48px;
+      width: 212px;
+      height: 102px;
+      border-radius: 16px 16px 106px 106px;
+      background: linear-gradient(180deg, #FFFDF9 0%, #FFD6E0 72%, #F4A8BC 100%);
+      border: 4px solid var(--border-cocoa);
+      box-shadow: inset 0 8px 0 rgba(255, 255, 255, 0.75), 0 8px 0 rgba(122, 78, 45, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bowl-face {
+      font-size: 1.05rem;
+      color: var(--cocoa-dark);
+      margin-top: -10px;
+    }
+
+    .whisk-wand {
+      position: absolute;
+      top: 12px;
+      right: 18px;
+      z-index: 4;
+      pointer-events: none;
+      transform-origin: bottom center;
+      transition: transform 0.08s ease-out;
+      filter: drop-shadow(0 4px 6px rgba(92, 58, 33, 0.2));
+    }
+
+    .meter-track {
+      width: 100%;
+      max-width: 340px;
+      height: 22px;
+      border-radius: var(--radius-pill);
+      background: #EFE3D5;
+      border: 3px solid var(--border-cocoa);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #FF9EB5 0%, #FFD166 65%, #74C69D 100%);
+      transition: width 0.1s ease;
+    }
+
+    /* Griddle Timing Bar */
+    .skillet-plate {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #6C757D 0%, #343A40 75%, #212529 100%);
+      border: 6px solid #495057;
+      box-shadow: 0 8px 0 #1B1E21, 0 12px 20px rgba(0, 0, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .griddle-pancake {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: #F7D08A;
+      border: 3px solid #D49B4B;
+      box-shadow: inset 0 0 12px rgba(180, 105, 30, 0.35);
+      transition: background 0.25s ease, transform 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .timing-bar {
+      position: relative;
+      width: 100%;
+      max-width: 360px;
+      height: 26px;
+      border-radius: var(--radius-pill);
+      background: #FFE5EC;
+      border: 3px solid var(--border-cocoa);
+      margin-top: 12px;
+      overflow: hidden;
+    }
+
+    .timing-sweet-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(116, 198, 157, 0.65);
+      border-left: 2px solid #2D8A56;
+      border-right: 2px solid #2D8A56;
+    }
+
+    .timing-burn-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      background: rgba(239, 71, 111, 0.45);
+    }
+
+    .timing-cursor {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 10px;
+      border-radius: 6px;
+      background: var(--pink-dark);
+      border: 2px solid #FFF;
+      transform: translateX(-50%);
+    }
+
+    /* Toppings Stage */
+    .plate-stack-area {
+      position: relative;
+      width: 185px;
+      height: 135px;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      justify-content: flex-start;
+      padding-bottom: 10px;
+    }
+
+    .plate-base {
+      position: absolute;
+      bottom: 0;
+      width: 176px;
+      height: 24px;
+      border-radius: 50%;
+      background: #FFF;
+      border: 3px solid #E6CCB2;
+      box-shadow: 0 4px 0 #DFC4A8;
+    }
+
+    .pancake-tier {
+      width: 128px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #F6C87A 0%, #E09F5A 100%);
+      border: 2.5px solid var(--border-cocoa);
+      margin-bottom: -6px;
+      z-index: 2;
+    }
+
+    .topping-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .topping-btn {
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      border: 2.5px solid #FFF;
+      background: #FFF8F0;
+      color: var(--cocoa-dark);
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #D8B899;
+      transition: transform 0.1s ease;
+    }
+
+    .topping-btn:hover { transform: translateY(-2px); background: #FFF0F5; }
+    .topping-btn:active { transform: translateY(2px); }
+
+    /* Persistent Side "Check Order" Ticket */
+    .order-ticket-aside {
+      width: 285px;
+      flex-shrink: 0;
+      background: #FFFDF7;
+      border: 3.5px solid #FFF;
+      border-radius: var(--radius-xl);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card), 0 0 0 3px var(--butter-yellow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ticket-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px dashed #E6CCB2;
+      padding-bottom: 8px;
+    }
+
+    .ticket-guest-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #FFF5F8;
+      border: 2px solid var(--pink-soft);
+      border-radius: var(--radius-md);
+      padding: 8px;
+    }
+
+    .ticket-mini-portrait {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      border: 2px solid #FFF;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .ticket-mini-portrait img,
+    .ticket-mini-portrait canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: #FFF8F0;
+      border: 2px solid #F3D5B5;
+      font-size: 0.84rem;
+    }
+
+    .checklist-item.complete {
+      background: var(--mint-soft);
+      border-color: #74C69D;
+      color: var(--mint-dark);
+    }
+
+    .order-timer-bar {
+      width: 100%;
+      height: 12px;
+      border-radius: var(--radius-pill);
+      background: #F3E9DD;
+      overflow: hidden;
+      border: 2px solid var(--border-cocoa);
+    }
+
+    .order-timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #FF7597 0%, #FFD166 55%, #74C69D 100%);
+      transition: width 0.25s linear;
+    }
+
+    /* --- SCREEN 4: UPGRADES SHOP BETWEEN SHIFTS --- */
+    #screen-upgrades {
+      flex-direction: column;
+      align-items: center;
+      padding: 18px;
+      gap: 14px;
+    }
+
+    .shop-card-box {
+      width: 100%;
+      max-width: 820px;
+      background: rgba(255, 253, 249, 0.95);
+      border: 4px solid #FFF;
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .upgrades-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .upgrade-item-card {
+      background: #FFF8F0;
+      border: 2.5px solid var(--pink-soft);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* --- SCREEN 5: SHIFT SUMMARY & FINAL ENDING --- */
+    #screen-summary {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .summary-box {
+      width: 100%;
+      max-width: 540px;
+      background: rgba(255, 253, 249, 0.96);
+      border: 4px solid #FFF;
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* ==========================================================================
+       5. MODALS (HOW TO PLAY & 24 CHARACTER PNG GENERATOR)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(92, 58, 33, 0.48);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: screenIn 0.22s ease;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #FFFDF9;
+      border: 4px solid #FFF;
+      border-radius: var(--radius-xl);
+      padding: 20px 22px;
+      box-shadow: 0 18px 42px rgba(92, 58, 33, 0.3);
+    }
+
+    .png-char-section {
+      background: #FFF8F0;
+      border: 2px solid #F3D5B5;
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .png-emotion-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .png-thumb-card {
+      background: #FFF;
+      border: 2px solid var(--pink-soft);
+      border-radius: 12px;
+      padding: 6px;
+      text-align: center;
+      font-size: 0.72rem;
+    }
+
+    .png-thumb-card canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--cocoa-dark);
+      color: #FFF;
+      padding: 9px 18px;
+      border-radius: var(--radius-pill);
+      border: 2.5px solid var(--butter-yellow);
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 200;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==========================================================================
+       6. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 820px) {
+      #screen-kitchen {
+        flex-direction: column;
+      }
+      .order-ticket-aside {
+        width: 100%;
+      }
+      .png-emotion-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-app">
+    <!-- Dynamic Scene Background -->
+    <div id="scene-bg" class="scene-bg"></div>
+    <div id="particle-layer"></div>
+
+    <!-- ======================================================================
+         TOP HUD BAR
+         ====================================================================== -->
+    <header class="top-hud">
+      <div class="hud-group">
+        <button id="btn-hud-menu" class="icon-btn secondary" style="display:none;">🏠 Menu</button>
+        <span id="hud-shift" class="badge-pill">🥞 Shift 1/4: Morning Breeze</span>
+        <span id="hud-coins" class="badge-pill pink">🪙 0 Coins</span>
+        <span id="hud-hearts" class="badge-pill mint">💖 0</span>
+        <button id="btn-switch-cook" class="icon-btn cook-btn" title="Switch Active Cook (Sprout / Cosmo)">
+          👨‍🍳 Cook: <span id="hud-cook-name">Sprout</span>
+        </button>
+      </div>
+
+      <div class="hud-group">
+        <div class="now-playing-pill" title="Now Playing: Pop - ILLIT (Instrumental)">
+          <span class="music-note-bounce">♪</span>
+          <span class="now-playing-text">Now Playing: Pop - ILLIT (Instrumental)</span>
+        </div>
+        <button id="btn-hud-music" class="icon-btn">
+          <span id="hud-music-icon">🎵</span>
+          <span id="hud-music-label">On</span>
+        </button>
+        <input id="hud-volume" type="range" class="vol-slider" min="0" max="1" step="0.05" value="0.55" aria-label="Music Volume" />
+        <button id="btn-open-pngs" class="icon-btn secondary">🖼️ PNGs (24)</button>
+        <button id="btn-open-howto" class="icon-btn secondary">📖 Guide</button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         SCREEN 1: PLAY MENU (WITH logo.png & FALLBACK)
+         ====================================================================== -->
+    <section id="screen-menu" class="screen active">
+      <div class="menu-card">
+        <div class="logo-wrap">
+          <img
+            id="menu-logo-img"
+            src="logo.png"
+            alt="Fluffy Whisk: Pancake Cafe Logo"
+            onerror="this.style.display='none'; document.getElementById('menu-logo-fallback').style.display='flex';"
+          />
+          <div id="menu-logo-fallback" class="logo-fallback" style="display:none;">
+            <svg width="118" height="84" viewBox="0 0 120 86" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <ellipse cx="60" cy="76" rx="50" ry="8" fill="#FFF" stroke="#FFD6E0" stroke-width="3" />
+              <rect x="22" y="56" width="76" height="15" rx="7.5" fill="#E09F5A" stroke="#5C3A21" stroke-width="2.5" />
+              <rect x="26" y="43" width="68" height="15" rx="7.5" fill="#F4A261" stroke="#5C3A21" stroke-width="2.5" />
+              <rect x="30" y="30" width="60" height="15" rx="7.5" fill="#F6C87A" stroke="#5C3A21" stroke-width="2.5" />
+              <path d="M35 34 C45 34, 45 48, 50 48 C55 48, 54 37, 62 37 C70 37, 70 52, 75 52 C80 52, 79 34, 86 34 Z" fill="#C85A17" />
+              <rect x="50" y="20" width="20" height="10" rx="4" fill="#FFE699" stroke="#5C3A21" stroke-width="2" />
+              <path d="M60 7 C53 7, 50 15, 60 21 C70 15, 67 7, 60 7 Z" fill="#FF5D8F" stroke="#5C3A21" stroke-width="2" />
+            </svg>
+            <div class="logo-fallback-title">Fluffy Whisk</div>
+            <div class="logo-fallback-tag">🥞 Pancake Cafe • 4 Shifts 🍓</div>
+          </div>
+        </div>
+
+        <p style="margin:0; font-size:0.92rem; color:var(--cocoa-mid); line-height:1.4;">
+          Cook with <strong>Sprout</strong> &amp; <strong>Cosmo</strong> and serve <strong>Astro</strong>, <strong>Dandy</strong>, <strong>Shelly</strong> &amp; <strong>Vee</strong> across 4 cozy pancake shifts!
+        </p>
+
+        <button id="btn-start-play" class="btn-play-main">▶ PLAY</button>
+
+        <div class="menu-btn-row">
+          <button id="btn-menu-howto" class="menu-sub-btn">📖 How to Play</button>
+          <button id="btn-menu-pngs" class="menu-sub-btn">🖼️ Character PNGs</button>
+          <button id="btn-menu-music" class="menu-sub-btn">🎵 Music: <span id="menu-music-state">ON</span></button>
+        </div>
+
+        <div class="cast-preview-strip">
+          <span>Cooks: <strong>Sprout</strong>, <strong>Cosmo</strong></span>
+          <span>•</span>
+          <span>Guests: <strong>Astro</strong>, <strong>Dandy</strong>, <strong>Shelly</strong>, <strong>Vee</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 2: STORY VISUAL NOVEL
+         ====================================================================== -->
+    <section id="screen-story" class="screen">
+      <div class="story-top-banner">
+        <span id="story-shift-label" style="font-size:0.9rem; color:var(--pink-dark);">Shift 1 • Morning Breeze</span>
+        <span id="story-beat-counter" style="font-size:0.82rem; color:var(--cocoa-mid);">Scene 1</span>
+      </div>
+
+      <div class="story-stage">
+        <div id="story-slot-cook" class="character-slot active">
+          <div id="story-portrait-cook" class="portrait-frame"></div>
+          <div id="story-label-cook" class="char-name-tag">Sprout</div>
+        </div>
+
+        <div id="story-slot-guest" class="character-slot inactive">
+          <div id="story-portrait-guest" class="portrait-frame"></div>
+          <div id="story-label-guest" class="char-name-tag">Astro</div>
+        </div>
+      </div>
+
+      <div class="dialogue-box">
+        <div id="story-speaker" class="speaker-pill">Sprout</div>
+        <div id="story-text" class="dialogue-text"></div>
+        <div id="story-choices" class="choices-row"></div>
+        <div class="dialogue-footer">
+          <span id="story-hint" style="font-size:0.78rem; color:var(--cocoa-mid);">Tap Next to continue</span>
+          <button id="btn-story-next" class="icon-btn">Next ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 3: PANCAKE KITCHEN + SIDE "CHECK ORDER" TICKET
+         ====================================================================== -->
+    <section id="screen-kitchen" class="screen">
+      <div class="kitchen-main-col">
+        <div class="kitchen-header-bar">
+          <div>
+            <span id="kitchen-order-title" style="font-size:1.05rem; color:var(--pink-dark);">Order #1</span>
+            <span id="kitchen-difficulty-tag" class="badge-pill" style="margin-left:6px; font-size:0.75rem;">Normal Pace</span>
+          </div>
+          <div class="step-progress-row">
+            <span id="chip-step-1" class="step-chip active">1. Whisk</span>
+            <span id="chip-step-2" class="step-chip">2. Flip</span>
+            <span id="chip-step-3" class="step-chip">3. Toppings</span>
+          </div>
+        </div>
+
+        <div id="kitchen-station" class="station-stage"></div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <span id="kitchen-status-msg" style="font-size:0.86rem; color:var(--cocoa-mid);">Swirl the bowl to fluff the batter!</span>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-reset-pancake" class="icon-btn secondary">↺ Remake</button>
+            <button id="btn-serve-order" class="icon-btn" disabled>🍽️ Serve Order</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Persistent Side "Check Order" Ticket -->
+      <aside class="order-ticket-aside" aria-label="Check Order Ticket">
+        <div class="ticket-header">
+          <span style="font-size:1rem; color:var(--cocoa-dark);">🧾 Check Order</span>
+          <span id="ticket-timer-text" class="badge-pill pink" style="font-size:0.76rem;">⏱️ 45s</span>
+        </div>
+
+        <div class="order-timer-bar">
+          <div id="ticket-timer-fill" class="order-timer-fill"></div>
+        </div>
+
+        <div class="ticket-guest-box">
+          <div id="ticket-guest-portrait" class="ticket-mini-portrait"></div>
+          <div style="font-size:0.8rem; line-height:1.3;">
+            <div>Guest: <strong id="ticket-guest-name">Astro</strong></div>
+            <div>Cook: <strong id="ticket-cook-name">Sprout</strong></div>
+            <div>Reward: <strong id="ticket-reward">+25 🪙</strong></div>
+          </div>
+        </div>
+
+        <div id="ticket-checklist" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </aside>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 4: SHIFT UPGRADES SHOP
+         ====================================================================== -->
+    <section id="screen-upgrades" class="screen">
+      <div class="shop-card-box">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 style="margin:0; font-size:1.45rem; color:var(--pink-dark);">🛠️ Cafe Upgrades Shop</h2>
+            <p id="shop-subtitle" style="margin:4px 0 0; font-size:0.86rem; color:var(--cocoa-mid);">
+              Spend your earned Coins before starting the next shift!
+            </p>
+          </div>
+          <span id="shop-coins-badge" class="badge-pill" style="font-size:0.95rem;">🪙 0 Coins</span>
+        </div>
+
+        <div id="upgrades-grid" class="upgrades-grid"></div>
+
+        <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+          <button id="btn-next-shift" class="btn-play-main" style="max-width:260px; padding:12px 22px; font-size:1.15rem;">
+            Start Next Shift ▶
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 5: SHIFT / GAME SUMMARY
+         ====================================================================== -->
+    <section id="screen-summary" class="screen">
+      <div class="summary-box">
+        <h2 id="summary-heading" style="margin:0 0 8px; font-size:1.55rem; color:var(--pink-dark);">Shift Complete!</h2>
+        <p id="summary-body" style="margin:0 0 16px; font-size:0.94rem; color:var(--cocoa-mid); line-height:1.45;"></p>
+        <div id="summary-stats" style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;"></div>
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <button id="btn-summary-action" class="btn-play-main" style="max-width:260px; padding:12px 22px; font-size:1.1rem;">
+            Continue ▶
+          </button>
+          <button id="btn-summary-menu" class="menu-sub-btn">🏠 Play Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         MODAL 1: HOW TO PLAY GUIDE
+         ====================================================================== -->
+    <div id="modal-howto" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0; font-size:1.25rem; color:var(--pink-dark);">📖 How to Play Fluffy Whisk</h3>
+          <button id="btn-close-howto" class="icon-btn secondary">✕ Close</button>
+        </div>
+        <div class="upgrade-item-card" style="margin-bottom:8px;">
+          <strong>1. Switch Cooks &amp; Read the Story</strong>
+          <span style="font-size:0.84rem; color:var(--cocoa-mid);">
+            Play as <strong>Sprout</strong> or <strong>Cosmo</strong> (switch anytime in the top HUD!) and chat with <strong>Astro</strong>, <strong>Dandy</strong>, <strong>Shelly</strong>, and <strong>Vee</strong>.
+          </span>
+        </div>
+        <div class="upgrade-item-card" style="margin-bottom:8px;">
+          <strong>2. Harder Shifts &amp; Burn Risk</strong>
+          <span style="font-size:0.84rem; color:var(--cocoa-mid);">
+            Across 4 shifts, batter demands rise, the golden griddle sweet-spot gets narrower, late flips burn the pancake, and orders require exact pancake &amp; topping counts before the timer runs out.
+          </span>
+        </div>
+        <div class="upgrade-item-card">
+          <strong>3. Check Order Ticket &amp; Upgrades Shop</strong>
+          <span style="font-size:0.84rem; color:var(--cocoa-mid);">
+            Watch the side <strong>Check Order</strong> ticket for live progress, then buy permanent upgrades with Coins between shifts!
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         MODAL 2: 24 CHARACTER EMOTION PNG GENERATOR & DOWNLOADER
+         ====================================================================== -->
+    <div id="modal-pngs" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0; font-size:1.25rem; color:var(--pink-dark);">🖼️ Character Portraits &amp; PNG Exporter (24)</h3>
+            <p style="margin:2px 0 0; font-size:0.78rem; color:var(--cocoa-mid);">
+              Drop matching PNGs (like <code>sprout_happy.png</code> or <code>astro_excited.png</code>) next to this HTML file, or export all 24 rendered 256×256 PNGs below!
+            </p>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button id="btn-download-all-24" class="icon-btn">⬇ Download All 24 PNGs</button>
+            <button id="btn-close-pngs" class="icon-btn secondary">✕ Close</button>
+          </div>
+        </div>
+        <div id="png-gallery-container"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast-banner"></div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       1. CHARACTERS, EMOTIONS & 256x256 ILLUSTRATED PNG RENDERER
+       ======================================================================== */
+    const CHARACTERS = {
+      sprout: {
+        id: "sprout",
+        name: "Sprout",
+        role: "Cook",
+        bgTop: "#E8F8EE",
+        bgBottom: "#C7F9CC",
+        skin: "#FFE5C4",
+        hair: "#52B788",
+        outfit: "#74C69D",
+        accent: "#FFB703",
+        prop: "leaf_hat"
+      },
+      cosmo: {
+        id: "cosmo",
+        name: "Cosmo",
+        role: "Cook",
+        bgTop: "#F3EEFF",
+        bgBottom: "#E5DBFF",
+        skin: "#FCE1D6",
+        hair: "#9D75CB",
+        outfit: "#FF8FA3",
+        accent: "#FFD166",
+        prop: "star_pin"
+      },
+      astro: {
+        id: "astro",
+        name: "Astro",
+        role: "Customer",
+        bgTop: "#E7F5FF",
+        bgBottom: "#D0EBFF",
+        skin: "#FFF0D8",
+        hair: "#4EA8DE",
+        outfit: "#56CFE1",
+        accent: "#FFE699",
+        prop: "crescent"
+      },
+      dandy: {
+        id: "dandy",
+        name: "Dandy",
+        role: "Customer",
+        bgTop: "#FFF6D6",
+        bgBottom: "#FFE699",
+        skin: "#FFE8C8",
+        hair: "#F4A261",
+        outfit: "#E76F51",
+        accent: "#FFF3B0",
+        prop: "bow"
+      },
+      shelly: {
+        id: "shelly",
+        name: "Shelly",
+        role: "Customer",
+        bgTop: "#FFE8EE",
+        bgBottom: "#FFD6E0",
+        skin: "#FDE2D4",
+        hair: "#E07A5F",
+        outfit: "#FF8FA3",
+        accent: "#A8DADC",
+        prop: "shell_clip"
+      },
+      vee: {
+        id: "vee",
+        name: "Vee",
+        role: "Customer",
+        bgTop: "#E6FCF5",
+        bgBottom: "#C3FAE8",
+        skin: "#F8EDEB",
+        hair: "#3D405B",
+        outfit: "#72EFDD",
+        accent: "#FF7597",
+        prop: "antenna"
+      }
+    };
+
+    const EMOTIONS = ["neutral", "happy", "excited", "worried"];
+    const portraitCache = new Map(); // key: `${charId}_${emotion}` -> HTMLCanvasElement (256x256)
+
+    function renderCharacterCanvas(charId, emotion = "neutral", size = 256) {
+      const charInfo = CHARACTERS[charId] || CHARACTERS.sprout;
+      const emo = EMOTIONS.includes(emotion) ? emotion : "neutral";
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const s = size / 256;
+
+      ctx.save();
+      ctx.scale(s, s);
+
+      // Pastel backdrop
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, charInfo.bgTop);
+      grad.addColorStop(1, charInfo.bgBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Soft decorative circles
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.arc(46, 52, 24, 0, Math.PI * 2);
+      ctx.arc(212, 202, 32, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shoulders / Outfit
+      ctx.fillStyle = charInfo.outfit;
+      ctx.strokeStyle = "#5C3A21";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(56, 174, 144, 72, [44, 44, 12, 12]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Neck
+      ctx.fillStyle = charInfo.skin;
+      ctx.beginPath();
+      ctx.roundRect(108, 152, 40, 32, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = charInfo.skin;
+      ctx.beginPath();
+      ctx.ellipse(128, 118, 62, 56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Hair back / bangs
+      ctx.fillStyle = charInfo.hair;
+      ctx.beginPath();
+      ctx.ellipse(128, 80, 66, 36, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cute side hair tufts
+      ctx.beginPath();
+      ctx.ellipse(66, 112, 14, 24, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(190, 112, 14, 24, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Character special accessory
+      if (charInfo.prop === "leaf_hat") {
+        ctx.fillStyle = "#40916C";
+        ctx.beginPath();
+        ctx.ellipse(128, 42, 22, 10, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (charInfo.prop === "star_pin") {
+        ctx.fillStyle = charInfo.accent;
+        ctx.beginPath();
+        ctx.arc(172, 76, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (charInfo.prop === "crescent") {
+        ctx.fillStyle = "#FFD166";
+        ctx.beginPath();
+        ctx.arc(128, 40, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (charInfo.prop === "bow") {
+        ctx.fillStyle = "#FF5D8F";
+        ctx.beginPath();
+        ctx.arc(114, 52, 11, 0, Math.PI * 2);
+        ctx.arc(142, 52, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (charInfo.prop === "shell_clip") {
+        ctx.fillStyle = "#FFB5A7";
+        ctx.beginPath();
+        ctx.arc(176, 84, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (charInfo.prop === "antenna") {
+        ctx.strokeStyle = "#5C3A21";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(128, 62);
+        ctx.lineTo(128, 34);
+        ctx.stroke();
+        ctx.fillStyle = "#FF7597";
+        ctx.beginPath();
+        ctx.arc(128, 30, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Cheeks
+      ctx.fillStyle = emo === "worried" ? "rgba(255, 143, 163, 0.35)" : "rgba(255, 117, 151, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(88, 132, 12, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(168, 132, 12, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes & Emotion
+      ctx.strokeStyle = "#5C3A21";
+      ctx.fillStyle = "#5C3A21";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+
+      if (emo === "happy" || emo === "excited") {
+        // Cheerful curved eyes
+        ctx.beginPath();
+        ctx.arc(102, 116, 10, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(154, 116, 10, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+      } else if (emo === "worried") {
+        ctx.beginPath();
+        ctx.arc(102, 118, 7, 0, Math.PI * 2);
+        ctx.arc(154, 118, 7, 0, Math.PI * 2);
+        ctx.fill();
+        // Worried angled brows
+        ctx.beginPath();
+        ctx.moveTo(90, 102);
+        ctx.lineTo(112, 96);
+        ctx.moveTo(166, 102);
+        ctx.lineTo(144, 96);
+        ctx.stroke();
+      } else {
+        // Neutral cute eyes with shine
+        ctx.beginPath();
+        ctx.arc(102, 116, 8, 0, Math.PI * 2);
+        ctx.arc(154, 116, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFF";
+        ctx.beginPath();
+        ctx.arc(99, 113, 3, 0, Math.PI * 2);
+        ctx.arc(151, 113, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Mouth per emotion
+      ctx.fillStyle = "#FF7597";
+      ctx.strokeStyle = "#5C3A21";
+      ctx.lineWidth = 4.5;
+      if (emo === "excited") {
+        ctx.beginPath();
+        ctx.arc(128, 134, 14, 0, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (emo === "happy") {
+        ctx.beginPath();
+        ctx.arc(128, 132, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      } else if (emo === "worried") {
+        ctx.beginPath();
+        ctx.arc(128, 145, 9, 1.15 * Math.PI, 1.85 * Math.PI);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(128, 133, 7, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+      }
+
+      // Emotion badge in corner for clarity
+      const badgeEmo = { neutral: "😐", happy: "😊", excited: "🤩", worried: "😰" }[emo];
+      ctx.font = "26px 'Fredoka One', sans-serif";
+      ctx.fillText(badgeEmo, 198, 42);
+
+      ctx.restore();
+      return canvas;
+    }
+
+    function getPortraitElement(charId, emotion = "neutral") {
+      const key = `${charId}_${emotion}`;
+      const wrapper = document.createElement("div");
+      wrapper.style.width = "100%";
+      wrapper.style.height = "100%";
+
+      let fallbackCanvas = portraitCache.get(key);
+      if (!fallbackCanvas) {
+        fallbackCanvas = renderCharacterCanvas(charId, emotion, 256);
+        portraitCache.set(key, fallbackCanvas);
+      }
+
+      const img = document.createElement("img");
+      img.src = `${key}.png`;
+      img.alt = `${CHARACTERS[charId]?.name || charId} ${emotion}`;
+      img.style.width = "100%";
+      img.style.height = "100%";
+      img.style.objectFit = "cover";
+      img.onerror = () => {
+        wrapper.innerHTML = "";
+        const clone = document.createElement("canvas");
+        clone.width = 256;
+        clone.height = 256;
+        clone.style.width = "100%";
+        clone.style.height = "100%";
+        clone.getContext("2d").drawImage(fallbackCanvas, 0, 0);
+        wrapper.appendChild(clone);
+      };
+      wrapper.appendChild(img);
+      return wrapper;
+    }
+
+    function downloadSingleCharacterPng(charId, emotion) {
+      const canvas = renderCharacterCanvas(charId, emotion, 256);
+      const link = document.createElement("a");
+      link.download = `${charId}_${emotion}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function downloadAll24CharacterPngs() {
+      let delay = 0;
+      Object.keys(CHARACTERS).forEach((charId) => {
+        EMOTIONS.forEach((emo) => {
+          setTimeout(() => {
+            downloadSingleCharacterPng(charId, emo);
+          }, delay);
+          delay += 90;
+        });
+      });
+      showToast("Downloading all 24 character emotion PNGs...");
+    }
+
+    function buildPngModalGallery() {
+      const container = document.getElementById("png-gallery-container");
+      container.innerHTML = "";
+      Object.values(CHARACTERS).forEach((charInfo) => {
+        const sec = document.createElement("div");
+        sec.className = "png-char-section";
+        sec.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:0.98rem; color:var(--cocoa-dark);">${charInfo.name} (${charInfo.role})</strong>
+          <span style="font-size:0.75rem; color:var(--cocoa-mid);">${charInfo.id}_[emotion].png</span>
+        </div>`;
+
+        const grid = document.createElement("div");
+        grid.className = "png-emotion-grid";
+
+        EMOTIONS.forEach((emo) => {
+          const card = document.createElement("div");
+          card.className = "png-thumb-card";
+          const thumb = renderCharacterCanvas(charInfo.id, emo, 256);
+          const btn = document.createElement("button");
+          btn.className = "menu-sub-btn";
+          btn.style.padding = "4px 8px";
+          btn.style.fontSize = "0.7rem";
+          btn.style.width = "100%";
+          btn.textContent = `⬇ ${emo}.png`;
+          btn.addEventListener("click", () => downloadSingleCharacterPng(charInfo.id, emo));
+
+          card.appendChild(thumb);
+          card.appendChild(btn);
+          grid.appendChild(card);
+        });
+
+        sec.appendChild(grid);
+        container.appendChild(sec);
+      });
+    }
+
+    /* ========================================================================
+       2. AUDIO ENGINE ("Pop - ILLIT (Instrumental)" / music.mp3 + WEB AUDIO)
+       ======================================================================== */
+    const sound = {
+      enabled: true,
+      volume: 0.55,
+      ctx: null,
+      audioEl: null,
+      useMp3: false,
+      bgmTimer: null,
+      stepIdx: 0,
+
+      init() {
+        if (!this.audioEl) {
+          this.audioEl = new Audio("music.mp3");
+          this.audioEl.loop = true;
+          this.audioEl.volume = this.volume;
+          this.audioEl.addEventListener("canplaythrough", () => {
+            this.useMp3 = true;
+            if (this.enabled && this.bgmTimer) {
+              clearInterval(this.bgmTimer);
+              this.bgmTimer = null;
+              this.audioEl.play().catch(() => {});
+            }
+          });
+          this.audioEl.addEventListener("error", () => {
+            this.useMp3 = false;
+          });
+        }
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      startBgm() {
+        this.init();
+        if (!this.enabled) return;
+        if (this.useMp3 && this.audioEl) {
+          this.audioEl.volume = this.volume;
+          this.audioEl.play().catch(() => {});
+          return;
+        }
+        if (this.bgmTimer) return;
+        // Cute upbeat bubbly instrumental pattern fallback
+        const notes = [523.25, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33, 698.46];
+        this.bgmTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx || this.volume <= 0) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(notes[this.stepIdx % notes.length], now);
+          const peak = Math.max(0.005, this.volume * 0.06);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(peak, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+          this.stepIdx++;
+        }, 280);
+      },
+
+      stopBgm() {
+        if (this.audioEl) {
+          this.audioEl.pause();
+        }
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      },
+
+      toggleBgm() {
+        this.enabled = !this.enabled;
+        if (this.enabled) {
+          this.startBgm();
+        } else {
+          this.stopBgm();
+        }
+        syncMusicLabels();
+      },
+
+      setVolume(val) {
+        this.volume = val;
+        if (this.audioEl) {
+          this.audioEl.volume = val;
+        }
+      },
+
+      playTone(freq, dur = 0.14, type = "sine", volScale = 0.14) {
+        if (!this.enabled || this.volume <= 0) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(Math.max(0.005, this.volume * volScale), now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      },
+
+      sfxBlip(freq = 640) { this.playTone(freq, 0.08, "sine", 0.12); },
+      sfxFlip() { this.playTone(420, 0.12, "triangle", 0.16); },
+      sfxBurn() { this.playTone(170, 0.28, "sawtooth", 0.16); },
+      sfxChime() {
+        this.playTone(587.33, 0.12, "triangle", 0.14);
+        setTimeout(() => this.playTone(880, 0.18, "triangle", 0.14), 90);
+      }
+    };
+
+    /* ========================================================================
+       3. SHIFTS, STORY BEATS, TOPPINGS & UPGRADES CONFIGURATION
+       ======================================================================== */
+    const TOPPING_CATALOG = [
+      { id: "butter", label: "🧈 Butter", icon: "🧈" },
+      { id: "syrup", label: "🍯 Syrup", icon: "🍯" },
+      { id: "strawberries", label: "🍓 Strawberries", icon: "🍓" },
+      { id: "blueberries", label: "🫐 Blueberries", icon: "🫐" },
+      { id: "whipped", label: "🍨 Cream", icon: "🍨" },
+      { id: "chocochips", label: "🍫 Choco", icon: "🍫" }
+    ];
+
+    const SHIFTS = [
+      {
+        id: 1,
+        title: "Shift 1: Morning Breeze",
+        durationSec: 65,
+        whiskTarget: 100,
+        sweetMin: 34,
+        sweetMax: 72,
+        cursorSpeed: 1.55,
+        burnAt: 92,
+        guestId: "astro",
+        introBeats: [
+          {
+            speaker: "sprout",
+            emotion: "happy",
+            text: "Morning sunshine is pouring into Fluffy Whisk! Ready to whip up extra-tall pancakes?",
+            choices: [
+              { label: "Leaf-hat energy activated! 🌱", bonusCoins: 8, bonusHearts: 1 },
+              { label: "Let's keep the griddle sparkling!", bonusCoins: 5, bonusHearts: 1 }
+            ]
+          },
+          {
+            speaker: "astro",
+            emotion: "excited",
+            text: "Hi cooks! Stargazing made me super hungry—could I get a sweet morning pancake stack?",
+            choices: [
+              { label: "Right away, Astro! ✨", bonusCoins: 8, bonusHearts: 1 },
+              { label: "Extra fluffy coming up!", bonusCoins: 6, bonusHearts: 1 }
+            ]
+          }
+        ],
+        orders: [
+          {
+            guestId: "astro",
+            pancakesNeeded: 2,
+            toppingsNeeded: ["butter", "syrup", "strawberries"],
+            rewardCoins: 30,
+            orderTimerSec: 36
+          },
+          {
+            guestId: "dandy",
+            pancakesNeeded: 2,
+            toppingsNeeded: ["butter", "whipped", "chocochips"],
+            rewardCoins: 35,
+            orderTimerSec: 34
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "Shift 2: Starlight Rush",
+        durationSec: 70,
+        whiskTarget: 135,
+        sweetMin: 38,
+        sweetMax: 68,
+        cursorSpeed: 1.95,
+        burnAt: 88,
+        guestId: "dandy",
+        introBeats: [
+          {
+            speaker: "cosmo",
+            emotion: "excited",
+            text: "The afternoon rush is picking up! Watch the griddle closely so nothing scorches!",
+            choices: [
+              { label: "Eyes on the golden sweet-spot! ⭐", bonusCoins: 10, bonusHearts: 1 },
+              { label: "Tag-team whisking time!", bonusCoins: 8, bonusHearts: 1 }
+            ]
+          },
+          {
+            speaker: "dandy",
+            emotion: "happy",
+            text: "Fancy seeing you two! I've got a big appetite and a tight schedule today.",
+            choices: [
+              { label: "We'll whip it up briskly!", bonusCoins: 10, bonusHearts: 1 },
+              { label: "Precision pancakes incoming!", bonusCoins: 8, bonusHearts: 1 }
+            ]
+          }
+        ],
+        orders: [
+          {
+            guestId: "dandy",
+            pancakesNeeded: 3,
+            toppingsNeeded: ["syrup", "strawberries", "blueberries"],
+            rewardCoins: 42,
+            orderTimerSec: 35
+          },
+          {
+            guestId: "shelly",
+            pancakesNeeded: 3,
+            toppingsNeeded: ["butter", "blueberries", "whipped"],
+            rewardCoins: 45,
+            orderTimerSec: 34
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "Shift 3: Golden Syrup Surge",
+        durationSec: 75,
+        whiskTarget: 170,
+        sweetMin: 41,
+        sweetMax: 65,
+        cursorSpeed: 2.35,
+        burnAt: 84,
+        guestId: "shelly",
+        introBeats: [
+          {
+            speaker: "shelly",
+            emotion: "worried",
+            text: "Oh dear, I dropped my notes on the way over... a warm pancake stack would cheer me right up!",
+            choices: [
+              { label: "Don't worry Shelly, we got you! 🐚", bonusCoins: 12, bonusHearts: 2 },
+              { label: "Fresh & cozy stack on the way!", bonusCoins: 10, bonusHearts: 1 }
+            ]
+          },
+          {
+            speaker: "sprout",
+            emotion: "excited",
+            text: "Higher whisking & faster flips this shift—let's make Shelly smile!",
+            choices: [
+              { label: "Whisking at top speed!", bonusCoins: 12, bonusHearts: 1 },
+              { label: "Steady hands, golden flips!", bonusCoins: 10, bonusHearts: 1 }
+            ]
+          }
+        ],
+        orders: [
+          {
+            guestId: "shelly",
+            pancakesNeeded: 3,
+            toppingsNeeded: ["butter", "syrup", "strawberries", "whipped"],
+            rewardCoins: 55,
+            orderTimerSec: 34
+          },
+          {
+            guestId: "vee",
+            pancakesNeeded: 4,
+            toppingsNeeded: ["syrup", "blueberries", "chocochips"],
+            rewardCoins: 60,
+            orderTimerSec: 33
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: "Shift 4: Midnight Cafe Finale",
+        durationSec: 80,
+        whiskTarget: 205,
+        sweetMin: 43,
+        sweetMax: 64,
+        cursorSpeed: 2.75,
+        burnAt: 80,
+        guestId: "vee",
+        introBeats: [
+          {
+            speaker: "vee",
+            emotion: "neutral",
+            text: "Final shift scan complete: high batter fluff, exact topping specs, zero burnt edges. Can you pass?",
+            choices: [
+              { label: "Challenge accepted, Vee! ⚡", bonusCoins: 15, bonusHearts: 2 },
+              { label: "100% sweet perfection!", bonusCoins: 12, bonusHearts: 2 }
+            ]
+          },
+          {
+            speaker: "cosmo",
+            emotion: "happy",
+            text: "We've made it to the Midnight Finale! Let's give every guest an unforgettable treat!",
+            choices: [
+              { label: "Best cafe crew ever!", bonusCoins: 15, bonusHearts: 2 },
+              { label: "Let's finish strong!", bonusCoins: 12, bonusHearts: 1 }
+            ]
+          }
+        ],
+        orders: [
+          {
+            guestId: "vee",
+            pancakesNeeded: 4,
+            toppingsNeeded: ["butter", "syrup", "strawberries", "chocochips"],
+            rewardCoins: 72,
+            orderTimerSec: 34
+          },
+          {
+            guestId: "astro",
+            pancakesNeeded: 4,
+            toppingsNeeded: ["butter", "syrup", "blueberries", "whipped", "chocochips"],
+            rewardCoins: 85,
+            orderTimerSec: 33
+          }
+        ]
+      }
+    ];
+
+    const UPGRADE_DEFS = [
+      {
+        id: "whiskPower",
+        name: "Whisk Power+",
+        desc: "Each swirl adds +25% more batter fluff.",
+        baseCost: 25,
+        maxLevel: 5
+      },
+      {
+        id: "goldenGriddle",
+        name: "Golden Griddle+",
+        desc: "Widens the golden flip sweet-spot & slows burn buildup.",
+        baseCost: 30,
+        maxLevel: 5
+      },
+      {
+        id: "cooldownTimer",
+        name: "Cool-Down Timer+",
+        desc: "Adds +6s extra order & shift time per level.",
+        baseCost: 25,
+        maxLevel: 5
+      },
+      {
+        id: "toppingMastery",
+        name: "Topping Mastery+",
+        desc: "Places toppings cleanly & boosts order coin payouts by +12%.",
+        baseCost: 35,
+        maxLevel: 5
+      },
+      {
+        id: "tipJarCharm",
+        name: "Tip Jar Charm+",
+        desc: "Adds bonus Coins & 💖 Hearts on every served order.",
+        baseCost: 30,
+        maxLevel: 5
+      }
+    ];
+
+    /* ========================================================================
+       4. PERSISTENT STATE & LOCALSTORAGE SAVE
+       ======================================================================== */
+    const STORAGE_KEY = "fluffy_whisk_cafe_save_v1";
+
+    const state = {
+      activeCook: "sprout",
+      shiftIdx: 0,
+      coins: 0,
+      hearts: 0,
+      ordersCompleted: 0,
+      upgrades: {
+        whiskPower: 0,
+        goldenGriddle: 0,
+        cooldownTimer: 0,
+        toppingMastery: 0,
+        tipJarCharm: 0
+      },
+      // Story runtime
+      storyBeats: [],
+      storyBeatIdx: 0,
+      storyChoiceMade: false,
+      // Shift / Order runtime
+      orderIdx: 0,
+      shiftTimeLeft: 65,
+      orderTimeLeft: 35,
+      shiftInterval: null,
+      // Kitchen cooking runtime
+      step: 1, // 1 = whisk, 2 = griddle flip, 3 = toppings
+      whiskProgress: 0,
+      lastPointerX: null,
+      lastPointerY: null,
+      swirlAngle: 0,
+      pancakesCooked: 0,
+      pancakesFlipped: 0,
+      cursorPos: 10,
+      cursorDir: 1,
+      griddleAnimId: null,
+      burnedCurrent: false,
+      placedToppings: []
+    };
+
+    function saveGame() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          activeCook: state.activeCook,
+          coins: state.coins,
+          hearts: state.hearts,
+          upgrades: state.upgrades
+        }));
+      } catch (err) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.activeCook && CHARACTERS[parsed.activeCook]) {
+          state.activeCook = parsed.activeCook;
+        }
+        if (typeof parsed.coins === "number") state.coins = parsed.coins;
+        if (typeof parsed.hearts === "number") state.hearts = parsed.hearts;
+        if (parsed.upgrades) {
+          Object.keys(state.upgrades).forEach((k) => {
+            if (typeof parsed.upgrades[k] === "number") {
+              state.upgrades[k] = parsed.upgrades[k];
+            }
+          });
+        }
+      } catch (err) {
+        // Ignore parse errors
+      }
+    }
+
+    /* ========================================================================
+       5. HUD, SCREEN NAVIGATION & SCENE BACKGROUNDS
+       ======================================================================== */
+    function setBackground(mode) {
+      const bgEl = document.getElementById("scene-bg");
+      const file = mode === "kitchen" ? "bg_kitchen.png" : "bg_cafe.png";
+      const fallbackGradient = mode === "kitchen"
+        ? "linear-gradient(180deg, #FFF3E2 0%, #FFE4C4 55%, #F5CBA7 100%)"
+        : "linear-gradient(180deg, #FFE8EE 0%, #FFF6E5 55%, #FCE2C4 100%)";
+
+      const testImg = new Image();
+      testImg.onload = () => {
+        bgEl.style.backgroundImage = `url('${file}')`;
+      };
+      testImg.onerror = () => {
+        bgEl.style.backgroundImage = fallbackGradient;
+      };
+      testImg.src = file;
+    }
+
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
+      const target = document.getElementById(screenId);
+      if (target) target.classList.add("active");
+
+      const menuBtn = document.getElementById("btn-hud-menu");
+      if (menuBtn) {
+        menuBtn.style.display = screenId === "screen-menu" ? "none" : "inline-flex";
+      }
+    }
+
+    function updateHud() {
+      const shift = SHIFTS[state.shiftIdx] || SHIFTS[0];
+      document.getElementById("hud-shift").textContent = `🥞 ${shift.title}`;
+      document.getElementById("hud-coins").textContent = `🪙 ${state.coins} Coins`;
+      document.getElementById("hud-hearts").textContent = `💖 ${state.hearts}`;
+      document.getElementById("hud-cook-name").textContent = CHARACTERS[state.activeCook].name;
+    }
+
+    function syncMusicLabels() {
+      document.getElementById("hud-music-icon").textContent = sound.enabled ? "🎵" : "🔇";
+      document.getElementById("hud-music-label").textContent = sound.enabled ? "On" : "Off";
+      document.getElementById("menu-music-state").textContent = sound.enabled ? "ON" : "OFF";
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function spawnParticles(emojis = ["🥞", "✨", "💖"], count = 8) {
+      const layer = document.getElementById("particle-layer");
+      for (let i = 0; i < count; i++) {
+        const span = document.createElement("span");
+        span.className = "floating-particle";
+        span.textContent = emojis[i % emojis.length];
+        span.style.left = `${20 + Math.random() * 60}%`;
+        span.style.top = `${35 + Math.random() * 35}%`;
+        span.style.setProperty("--dx", `${(Math.random() - 0.5) * 110}px`);
+        span.style.setProperty("--rot", `${(Math.random() - 0.5) * 60}deg`);
+        layer.appendChild(span);
+        setTimeout(() => span.remove(), 1250);
+      }
+    }
+
+    function cycleActiveCook() {
+      state.activeCook = state.activeCook === "sprout" ? "cosmo" : "sprout";
+      sound.sfxBlip(720);
+      saveGame();
+      updateHud();
+      showToast(`Switched cook to ${CHARACTERS[state.activeCook].name}!`);
+      if (document.getElementById("screen-story").classList.contains("active")) {
+        renderStoryBeat();
+      }
+      if (document.getElementById("screen-kitchen").classList.contains("active")) {
+        renderOrderTicket();
+      }
+    }
+
+    /* ========================================================================
+       6. STORY VISUAL NOVEL ENGINE
+       ======================================================================== */
+    function startShiftStory(shiftIdx) {
+      stopShiftTimers();
+      state.shiftIdx = shiftIdx;
+      const shift = SHIFTS[shiftIdx];
+      state.storyBeats = shift.introBeats;
+      state.storyBeatIdx = 0;
+      state.storyChoiceMade = false;
+
+      setBackground("cafe");
+      updateHud();
+      showScreen("screen-story");
+      renderStoryBeat();
+    }
+
+    function renderStoryBeat() {
+      const shift = SHIFTS[state.shiftIdx];
+      const beat = state.storyBeats[state.storyBeatIdx];
+      if (!beat) {
+        startShiftKitchen(state.shiftIdx);
+        return;
+      }
+
+      const cookInfo = CHARACTERS[state.activeCook];
+      const guestInfo = CHARACTERS[shift.guestId] || CHARACTERS.astro;
+
+      document.getElementById("story-shift-label").textContent = shift.title;
+      document.getElementById("story-beat-counter").textContent =
+        `Scene ${state.storyBeatIdx + 1}/${state.storyBeats.length}`;
+
+      // Cook slot
+      const cookSlot = document.getElementById("story-slot-cook");
+      const cookPortrait = document.getElementById("story-portrait-cook");
+      cookPortrait.innerHTML = "";
+      const cookEmo = beat.speaker === "sprout" || beat.speaker === "cosmo" ? beat.emotion : "happy";
+      cookPortrait.appendChild(getPortraitElement(state.activeCook, cookEmo));
+      document.getElementById("story-label-cook").textContent = cookInfo.name;
+
+      // Guest slot
+      const guestSlot = document.getElementById("story-slot-guest");
+      const guestPortrait = document.getElementById("story-portrait-guest");
+      guestPortrait.innerHTML = "";
+      const guestEmo = beat.speaker === shift.guestId ? beat.emotion : "neutral";
+      guestPortrait.appendChild(getPortraitElement(guestInfo.id, guestEmo));
+      document.getElementById("story-label-guest").textContent = guestInfo.name;
+
+      const speakerIsCook = beat.speaker === "sprout" || beat.speaker === "cosmo";
+      cookSlot.classList.toggle("active", speakerIsCook);
+      cookSlot.classList.toggle("inactive", !speakerIsCook);
+      guestSlot.classList.toggle("active", !speakerIsCook);
+      guestSlot.classList.toggle("inactive", speakerIsCook);
+
+      const speakerName = speakerIsCook ? cookInfo.name : guestInfo.name;
+      document.getElementById("story-speaker").textContent = speakerName;
+      document.getElementById("story-text").textContent = beat.text;
+
+      // Branching choices
+      const choicesEl = document.getElementById("story-choices");
+      choicesEl.innerHTML = "";
+      state.storyChoiceMade = !beat.choices || beat.choices.length === 0;
+
+      if (beat.choices && beat.choices.length > 0) {
+        beat.choices.forEach((choice) => {
+          const btn = document.createElement("button");
+          btn.className = "choice-btn";
+          btn.textContent = `${choice.label} (+${choice.bonusCoins} 🪙, +${choice.bonusHearts} 💖)`;
+          btn.addEventListener("click", () => {
+            if (state.storyChoiceMade) return;
+            state.storyChoiceMade = true;
+            state.coins += choice.bonusCoins;
+            state.hearts += choice.bonusHearts;
+            saveGame();
+            updateHud();
+            sound.sfxChime();
+            spawnParticles(["💖", "🪙"], 5);
+            choicesEl.querySelectorAll("button").forEach((b) => (b.disabled = true));
+            btn.style.background = "#C7F9CC";
+            document.getElementById("story-hint").textContent = "Reply sent! Click Next ▶";
+          });
+          choicesEl.appendChild(btn);
+        });
+        document.getElementById("story-hint").textContent = "Pick a dialogue choice or click Next";
+      } else {
+        document.getElementById("story-hint").textContent = "Click Next to enter the kitchen";
+      }
+    }
+
+    function advanceStoryBeat() {
+      sound.sfxBlip(660);
+      state.storyBeatIdx++;
+      if (state.storyBeatIdx >= state.storyBeats.length) {
+        startShiftKitchen(state.shiftIdx);
+      } else {
+        renderStoryBeat();
+      }
+    }
+
+    /* ========================================================================
+       7. SHIFT TIMERS & PANCAKE KITCHEN GAMEPLAY (WHISK -> FLIP -> TOPPINGS)
+       ======================================================================== */
+    function startShiftKitchen(shiftIdx) {
+      const shift = SHIFTS[shiftIdx];
+      const timerBonus = state.upgrades.cooldownTimer * 6;
+      state.shiftIdx = shiftIdx;
+      state.orderIdx = 0;
+      state.shiftTimeLeft = shift.durationSec + timerBonus;
+
+      setBackground("kitchen");
+      updateHud();
+      showScreen("screen-kitchen");
+      setupCurrentOrder();
+      startShiftTimers();
+    }
+
+    function setupCurrentOrder() {
+      const shift = SHIFTS[state.shiftIdx];
+      const order = shift.orders[state.orderIdx];
+      if (!order) {
+        finishShift("All shift orders served!");
+        return;
+      }
+
+      const timerBonus = state.upgrades.cooldownTimer * 6;
+      state.orderTimeLeft = order.orderTimerSec + timerBonus;
+      state.pancakesCooked = 0;
+      state.placedToppings = [];
+      resetSinglePancakeStep(1);
+      renderOrderTicket();
+    }
+
+    function resetSinglePancakeStep(targetStep = 1) {
+      stopGriddleLoop();
+      state.step = targetStep;
+      state.whiskProgress = 0;
+      state.lastPointerX = null;
+      state.lastPointerY = null;
+      state.pancakesFlipped = 0;
+      state.burnedCurrent = false;
+      state.cursorPos = 8;
+      state.cursorDir = 1;
+
+      document.getElementById("btn-serve-order").disabled = true;
+      updateStepChips();
+      renderKitchenStation();
+      renderOrderTicket();
+    }
+
+    function updateStepChips() {
+      const c1 = document.getElementById("chip-step-1");
+      const c2 = document.getElementById("chip-step-2");
+      const c3 = document.getElementById("chip-step-3");
+
+      c1.className = "step-chip" + (state.step === 1 ? " active" : state.step > 1 ? " done" : "");
+      c2.className = "step-chip" + (state.step === 2 ? " active" : state.step > 2 ? " done" : "");
+      c3.className = "step-chip" + (state.step === 3 ? " active" : "");
+    }
+
+    function getEffectiveWhiskTarget() {
+      const shift = SHIFTS[state.shiftIdx];
+      return shift.whiskTarget;
+    }
+
+    function getEffectiveSweetSpot() {
+      const shift = SHIFTS[state.shiftIdx];
+      const widen = state.upgrades.goldenGriddle * 3.2;
+      const min = Math.max(15, shift.sweetMin - widen);
+      const max = Math.min(82, shift.sweetMax + widen);
+      const burnAt = Math.min(97, shift.burnAt + state.upgrades.goldenGriddle * 2.5);
+      return { min, max, burnAt, speed: shift.cursorSpeed };
+    }
+
+    function renderKitchenStation() {
+      const shift = SHIFTS[state.shiftIdx];
+      const order = shift.orders[state.orderIdx];
+      const stage = document.getElementById("kitchen-station");
+      const statusMsg = document.getElementById("kitchen-status-msg");
+
+      document.getElementById("kitchen-order-title").textContent =
+        `Order ${state.orderIdx + 1}/${shift.orders.length} • ${CHARACTERS[order.guestId].name}`;
+      document.getElementById("kitchen-difficulty-tag").textContent =
+        `${shift.title.split(":")[0]} • Flips: ${state.pancakesCooked}/${order.pancakesNeeded}`;
+
+      if (state.step === 1) {
+        statusMsg.textContent = `Swirl or drag across the bowl (${Math.min(100, Math.round((state.whiskProgress / getEffectiveWhiskTarget()) * 100))}%)`;
+        stage.innerHTML = `
+          <div id="bowl-arena" class="bowl-arena" aria-label="Mixing Bowl">
+            <div class="bowl-back-rim"></div>
+            <div class="bowl-batter-clip">
+              <div id="bowl-batter-fill" class="bowl-batter-fill"></div>
+              <div id="bowl-swirl-ring" class="bowl-swirl-ring"></div>
+            </div>
+            <div class="bowl-front-body">
+              <span class="bowl-face">🥣 Fluffy Batter</span>
+            </div>
+            <svg id="whisk-wand" class="whisk-wand" width="54" height="72" viewBox="0 0 54 72">
+              <rect x="23" y="6" width="8" height="30" rx="4" fill="#FF8FA3" stroke="#5C3A21" stroke-width="2.5" />
+              <ellipse cx="27" cy="52" rx="13" ry="16" fill="none" stroke="#5C3A21" stroke-width="2.5" />
+              <line x1="27" y1="36" x2="27" y2="68" stroke="#5C3A21" stroke-width="2.2" />
+            </svg>
+          </div>
+          <div class="meter-track">
+            <div id="whisk-meter-fill" class="meter-fill"></div>
+          </div>
+        `;
+        attachWhiskEvents();
+      } else if (state.step === 2) {
+        const spot = getEffectiveSweetSpot();
+        statusMsg.textContent = "Tap FLIP inside the green sweet-spot (before the red burn zone)!";
+        stage.innerHTML = `
+          <div class="skillet-plate">
+            <div id="griddle-pancake" class="griddle-pancake">🥞</div>
+          </div>
+          <div class="timing-bar">
+            <div class="timing-sweet-zone" style="left:${spot.min}%; width:${spot.max - spot.min}%;"></div>
+            <div class="timing-burn-zone" style="left:${spot.burnAt}%; width:${100 - spot.burnAt}%;"></div>
+            <div id="timing-cursor" class="timing-cursor" style="left:${state.cursorPos}%;"></div>
+          </div>
+          <button id="btn-flip-pancake" class="icon-btn" style="margin-top:12px; padding:10px 24px; font-size:1rem;">
+            🍳 FLIP PANCAKE!
+          </button>
+        `;
+        document.getElementById("btn-flip-pancake").addEventListener("click", handleFlipAttempt);
+        startGriddleLoop();
+      } else if (state.step === 3) {
+        statusMsg.textContent = "Tap the exact requested toppings, then click Serve Order!";
+        const tiersHtml = Array.from({ length: order.pancakesNeeded })
+          .map((_, idx) => `<div class="pancake-tier" style="transform:translateY(-${idx * 3}px);"></div>`)
+          .join("");
+
+        const placedBadges = state.placedToppings
+          .map((tId) => {
+            const found = TOPPING_CATALOG.find((x) => x.id === tId);
+            return `<span style="font-size:1.25rem;">${found ? found.icon : "✨"}</span>`;
+          })
+          .join("");
+
+        const buttonsHtml = TOPPING_CATALOG.map(
+          (t) => `<button class="topping-btn" data-top="${t.id}">${t.label}</button>`
+        ).join("");
+
+        stage.innerHTML = `
+          <div class="plate-stack-area">
+            <div class="plate-base"></div>
+            ${tiersHtml}
+            <div style="position:relative; z-index:5; display:flex; gap:4px; margin-bottom:6px;">
+              ${placedBadges}
+            </div>
+          </div>
+          <div class="topping-grid">${buttonsHtml}</div>
+        `;
+
+        stage.querySelectorAll(".topping-btn").forEach((btn) => {
+          btn.addEventListener("click", () => addTopping(btn.getAttribute("data-top")));
+        });
+        checkOrderCompletionReady();
+      }
+    }
+
+    function attachWhiskEvents() {
+      const arena = document.getElementById("bowl-arena");
+      if (!arena) return;
+
+      const onMove = (clientX, clientY) => {
+        if (state.step !== 1) return;
+        if (state.lastPointerX !== null && state.lastPointerY !== null) {
+          const dx = clientX - state.lastPointerX;
+          const dy = clientY - state.lastPointerY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 3) {
+            const powerMult = 1 + state.upgrades.whiskPower * 0.25;
+            state.whiskProgress += dist * 0.42 * powerMult;
+            state.swirlAngle = (state.swirlAngle + dist * 1.4) % 360;
+
+            const wand = document.getElementById("whisk-wand");
+            const swirl = document.getElementById("bowl-swirl-ring");
+            const batter = document.getElementById("bowl-batter-fill");
+            const meter = document.getElementById("whisk-meter-fill");
+
+            const target = getEffectiveWhiskTarget();
+            const ratio = Math.min(1, state.whiskProgress / target);
+
+            if (wand) wand.style.transform = `translate(${dx * 0.45}px, ${dy * 0.35}px) rotate(${Math.sin(state.swirlAngle * 0.1) * 18}deg)`;
+            if (swirl) swirl.style.transform = `rotate(${state.swirlAngle}deg)`;
+            if (batter) batter.style.transform = `scale(${0.86 + ratio * 0.22})`;
+            if (meter) meter.style.width = `${Math.round(ratio * 100)}%`;
+
+            if (Math.random() < 0.25) sound.sfxBlip(540 + ratio * 240);
+
+            if (state.whiskProgress >= target) {
+              sound.sfxChime();
+              spawnParticles(["🥣", "✨"], 6);
+              state.step = 2;
+              updateStepChips();
+              renderKitchenStation();
+            }
+          }
+        }
+        state.lastPointerX = clientX;
+        state.lastPointerY = clientY;
+      };
+
+      arena.addEventListener("pointermove", (e) => {
+        if (e.buttons === 1 || e.pointerType === "touch") {
+          onMove(e.clientX, e.clientY);
+        } else {
+          state.lastPointerX = e.clientX;
+          state.lastPointerY = e.clientY;
+        }
+      });
+
+      arena.addEventListener("pointerdown", (e) => {
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+        onMove(e.clientX + 12, e.clientY + 8);
+      });
+    }
+
+    function startGriddleLoop() {
+      stopGriddleLoop();
+      const spot = getEffectiveSweetSpot();
+      let lastTs = performance.now();
+
+      const tick = (now) => {
+        if (state.step !== 2) return;
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        state.cursorPos += state.cursorDir * spot.speed * 42 * dt;
+        if (state.cursorPos >= 98) {
+          state.cursorPos = 98;
+          state.cursorDir = -1;
+        } else if (state.cursorPos <= 2) {
+          state.cursorPos = 2;
+          state.cursorDir = 1;
+        }
+
+        const cursorEl = document.getElementById("timing-cursor");
+        const pancakeEl = document.getElementById("griddle-pancake");
+        if (cursorEl) cursorEl.style.left = `${state.cursorPos}%`;
+
+        if (pancakeEl) {
+          if (state.cursorPos >= spot.burnAt) {
+            pancakeEl.style.background = "#8D4925";
+            pancakeEl.textContent = "🔥";
+          } else if (state.cursorPos >= spot.min && state.cursorPos <= spot.max) {
+            pancakeEl.style.background = "#F4A261";
+            pancakeEl.textContent = "✨";
+          } else {
+            pancakeEl.style.background = "#F7D08A";
+            pancakeEl.textContent = "🥞";
+          }
+        }
+
+        state.griddleAnimId = requestAnimationFrame(tick);
+      };
+
+      state.griddleAnimId = requestAnimationFrame(tick);
+    }
+
+    function stopGriddleLoop() {
+      if (state.griddleAnimId) {
+        cancelAnimationFrame(state.griddleAnimId);
+        state.griddleAnimId = null;
+      }
+    }
+
+    function handleFlipAttempt() {
+      if (state.step !== 2) return;
+      const spot = getEffectiveSweetSpot();
+      const pos = state.cursorPos;
+
+      if (pos >= spot.burnAt) {
+        stopGriddleLoop();
+        sound.sfxBurn();
+        showToast("Too late! Burnt pancake — remaking this pancake!");
+        resetSinglePancakeStep(2);
+        return;
+      }
+
+      if (pos >= spot.min && pos <= spot.max) {
+        sound.sfxFlip();
+        spawnParticles(["🥞", "⭐"], 6);
+        state.pancakesFlipped++;
+        if (state.pancakesFlipped < 2) {
+          showToast("Golden flip #1! Flip the other side in the sweet-spot!");
+          state.cursorPos = 8;
+          state.cursorDir = 1;
+        } else {
+          stopGriddleLoop();
+          state.pancakesCooked++;
+          const order = SHIFTS[state.shiftIdx].orders[state.orderIdx];
+          renderOrderTicket();
+          if (state.pancakesCooked < order.pancakesNeeded) {
+            showToast(`Pancake ${state.pancakesCooked}/${order.pancakesNeeded} done! Next pancake!`);
+            resetSinglePancakeStep(1);
+          } else {
+            showToast("All pancakes stacked! Add the requested toppings!");
+            state.step = 3;
+            updateStepChips();
+            renderKitchenStation();
+          }
+        }
+      } else {
+        sound.sfxBlip(320);
+        showToast("Aim for the green sweet-spot zone!");
+      }
+    }
+
+    function addTopping(toppingId) {
+      if (state.step !== 3) return;
+      const shift = SHIFTS[state.shiftIdx];
+      const order = shift.orders[state.orderIdx];
+      if (!order.toppingsNeeded.includes(toppingId)) {
+        sound.sfxBlip(300);
+        showToast("Check the order ticket—that topping isn't on this order!");
+        return;
+      }
+      if (!state.placedToppings.includes(toppingId)) {
+        state.placedToppings.push(toppingId);
+        sound.sfxChime();
+        spawnParticles(["🍓", "🍯", "✨"], 4);
+        renderKitchenStation();
+        renderOrderTicket();
+        checkOrderCompletionReady();
+      }
+    }
+
+    function checkOrderCompletionReady() {
+      const shift = SHIFTS[state.shiftIdx];
+      const order = shift.orders[state.orderIdx];
+      const pancakesDone = state.pancakesCooked >= order.pancakesNeeded;
+      const toppingsDone = order.toppingsNeeded.every((t) => state.placedToppings.includes(t));
+      document.getElementById("btn-serve-order").disabled = !(pancakesDone && toppingsDone);
+    }
+
+    function serveCurrentOrder() {
+      const shift = SHIFTS[state.shiftIdx];
+      const order = shift.orders[state.orderIdx];
+      const masteryBonus = 1 + state.upgrades.toppingMastery * 0.12;
+      const tipCoins = state.upgrades.tipJarCharm * 6;
+      const earned = Math.round(order.rewardCoins * masteryBonus) + tipCoins;
+      const earnedHearts = 2 + state.upgrades.tipJarCharm;
+
+      state.coins += earned;
+      state.hearts += earnedHearts;
+      state.ordersCompleted++;
+      saveGame();
+      updateHud();
+      sound.sfxChime();
+      spawnParticles(["🪙", "💖", "🥞"], 10);
+      showToast(`Served ${CHARACTERS[order.guestId].name}! +${earned} 🪙 & +${earnedHearts} 💖`);
+
+      state.orderIdx++;
+      if (state.orderIdx >= shift.orders.length) {
+        finishShift("Every order in this shift was served!");
+      } else {
+        setupCurrentOrder();
+      }
+    }
+
+    function renderOrderTicket() {
+      const shift = SHIFTS[state.shiftIdx];
+      const order = shift.orders[state.orderIdx];
+      if (!order) return;
+
+      const guest = CHARACTERS[order.guestId];
+      const cook = CHARACTERS[state.activeCook];
+
+      document.getElementById("ticket-guest-name").textContent = guest.name;
+      document.getElementById("ticket-cook-name").textContent = cook.name;
+      document.getElementById("ticket-reward").textContent = `+${order.rewardCoins} 🪙`;
+
+      const portraitBox = document.getElementById("ticket-guest-portrait");
+      portraitBox.innerHTML = "";
+      portraitBox.appendChild(getPortraitElement(guest.id, "happy"));
+
+      document.getElementById("ticket-timer-text").textContent = `⏱️ ${Math.max(0, Math.ceil(state.orderTimeLeft))}s`;
+      const maxOrderTime = order.orderTimerSec + state.upgrades.cooldownTimer * 6;
+      const pct = Math.max(0, Math.min(100, (state.orderTimeLeft / maxOrderTime) * 100));
+      document.getElementById("ticket-timer-fill").style.width = `${pct}%`;
+
+      const listEl = document.getElementById("ticket-checklist");
+      listEl.innerHTML = "";
+
+      const pancakeOk = state.pancakesCooked >= order.pancakesNeeded;
+      const pRow = document.createElement("div");
+      pRow.className = `checklist-item ${pancakeOk ? "complete" : ""}`;
+      pRow.innerHTML = `<span>🥞 Pancakes</span><strong>${state.pancakesCooked}/${order.pancakesNeeded} ${pancakeOk ? "✓" : ""}</strong>`;
+      listEl.appendChild(pRow);
+
+      order.toppingsNeeded.forEach((topId) => {
+        const cat = TOPPING_CATALOG.find((x) => x.id === topId);
+        const done = state.placedToppings.includes(topId);
+        const row = document.createElement("div");
+        row.className = `checklist-item ${done ? "complete" : ""}`;
+        row.innerHTML = `<span>${cat ? cat.label : topId}</span><strong>${done ? "✓" : "○"}</strong>`;
+        listEl.appendChild(row);
+      });
+    }
+
+    function startShiftTimers() {
+      stopShiftTimers();
+      state.shiftInterval = setInterval(() => {
+        if (!document.getElementById("screen-kitchen").classList.contains("active")) return;
+        state.shiftTimeLeft -= 0.5;
+        state.orderTimeLeft -= 0.5;
+        renderOrderTicket();
+
+        if (state.orderTimeLeft <= 0) {
+          sound.sfxBurn();
+          showToast("Order timer ran out! Resetting this order...");
+          setupCurrentOrder();
+          return;
+        }
+
+        if (state.shiftTimeLeft <= 0) {
+          finishShift("Shift clock wrapped up!");
+        }
+      }, 500);
+    }
+
+    function stopShiftTimers() {
+      if (state.shiftInterval) {
+        clearInterval(state.shiftInterval);
+        state.shiftInterval = null;
+      }
+      stopGriddleLoop();
+    }
+
+    /* ========================================================================
+       8. SHIFT SUMMARY, UPGRADES SHOP & FINAL CAFE ENDING
+       ======================================================================== */
+    function finishShift(reasonText) {
+      stopShiftTimers();
+      saveGame();
+      updateHud();
+
+      const shift = SHIFTS[state.shiftIdx];
+      const isFinalShift = state.shiftIdx >= SHIFTS.length - 1;
+
+      document.getElementById("summary-heading").textContent = isFinalShift
+        ? "🎉 Midnight Finale Complete!"
+        : `✨ ${shift.title} Complete!`;
+      document.getElementById("summary-body").textContent = isFinalShift
+        ? `${reasonText} Sprout, Cosmo, Astro, Dandy, Shelly, and Vee celebrate another cozy night at Fluffy Whisk!`
+        : `${reasonText} Head to the Upgrades Shop to power up before the next shift!`;
+
+      document.getElementById("summary-stats").innerHTML = `
+        <span class="badge-pill">🪙 ${state.coins} Coins</span>
+        <span class="badge-pill mint">💖 ${state.hearts} Hearts</span>
+        <span class="badge-pill pink">🍽️ ${state.ordersCompleted} Orders Served</span>
+      `;
+
+      const actionBtn = document.getElementById("btn-summary-action");
+      actionBtn.textContent = isFinalShift ? "Play Again from Shift 1 ↺" : "Open Upgrades Shop 🛠️";
+      actionBtn.onclick = () => {
+        sound.sfxBlip(680);
+        if (isFinalShift) {
+          state.shiftIdx = 0;
+          state.ordersCompleted = 0;
+          startShiftStory(0);
+        } else {
+          openUpgradesShop();
+        }
+      };
+
+      setBackground("cafe");
+      showScreen("screen-summary");
+    }
+
+    function openUpgradesShop() {
+      updateHud();
+      document.getElementById("shop-coins-badge").textContent = `🪙 ${state.coins} Coins`;
+      const grid = document.getElementById("upgrades-grid");
+      grid.innerHTML = "";
+
+      UPGRADE_DEFS.forEach((upg) => {
+        const lvl = state.upgrades[upg.id] || 0;
+        const maxed = lvl >= upg.maxLevel;
+        const cost = upg.baseCost + lvl * 15;
+
+        const card = document.createElement("div");
+        card.className = "upgrade-item-card";
+        card.innerHTML = `
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:0.95rem; color:var(--cocoa-dark);">${upg.name}</strong>
+              <span class="badge-pill" style="font-size:0.72rem; padding:2px 8px;">Lv.${lvl}/${upg.maxLevel}</span>
+            </div>
+            <p style="margin:6px 0 0; font-size:0.8rem; color:var(--cocoa-mid); line-height:1.35;">${upg.desc}</p>
+          </div>
+          <button class="icon-btn" ${maxed || state.coins < cost ? "disabled" : ""} style="width:100%; margin-top:6px;">
+            ${maxed ? "MAX LEVEL ✓" : `Buy (${cost} 🪙)`}
+          </button>
+        `;
+
+        const buyBtn = card.querySelector("button");
+        buyBtn.addEventListener("click", () => {
+          if (maxed || state.coins < cost) return;
+          state.coins -= cost;
+          state.upgrades[upg.id] = lvl + 1;
+          saveGame();
+          updateHud();
+          sound.sfxChime();
+          spawnParticles(["🛠️", "🪙"], 5);
+          openUpgradesShop();
+        });
+
+        grid.appendChild(card);
+      });
+
+      showScreen("screen-upgrades");
+    }
+
+    /* ========================================================================
+       9. EVENT WIRING & INITIALIZATION
+       ======================================================================== */
+    document.getElementById("btn-start-play").addEventListener("click", () => {
+      sound.init();
+      if (sound.enabled) sound.startBgm();
+      syncMusicLabels();
+      sound.sfxChime();
+      spawnParticles(["🥞", "💖", "✨"], 8);
+      startShiftStory(0);
+    });
+
+    document.getElementById("btn-hud-menu").addEventListener("click", () => {
+      stopShiftTimers();
+      sound.sfxBlip(520);
+      setBackground("cafe");
+      showScreen("screen-menu");
+    });
+
+    document.getElementById("btn-summary-menu").addEventListener("click", () => {
+      stopShiftTimers();
+      sound.sfxBlip(520);
+      setBackground("cafe");
+      showScreen("screen-menu");
+    });
+
+    document.getElementById("btn-switch-cook").addEventListener("click", cycleActiveCook);
+
+    document.getElementById("btn-hud-music").addEventListener("click", () => {
+      sound.toggleBgm();
+      sound.sfxBlip(620);
+    });
+
+    document.getElementById("btn-menu-music").addEventListener("click", () => {
+      sound.toggleBgm();
+      sound.sfxBlip(620);
+    });
+
+    document.getElementById("hud-volume").addEventListener("input", (e) => {
+      sound.setVolume(parseFloat(e.target.value));
+    });
+
+    document.getElementById("btn-story-next").addEventListener("click", advanceStoryBeat);
+
+    document.getElementById("btn-reset-pancake").addEventListener("click", () => {
+      sound.sfxBlip(440);
+      resetSinglePancakeStep(1);
+    });
+
+    document.getElementById("btn-serve-order").addEventListener("click", serveCurrentOrder);
+
+    document.getElementById("btn-next-shift").addEventListener("click", () => {
+      sound.sfxChime();
+      const nextIdx = Math.min(SHIFTS.length - 1, state.shiftIdx + 1);
+      startShiftStory(nextIdx);
+    });
+
+    // Modals
+    const howtoModal = document.getElementById("modal-howto");
+    const pngModal = document.getElementById("modal-pngs");
+
+    const openHowto = () => { sound.sfxBlip(620); howtoModal.classList.add("open"); };
+    const closeHowto = () => { sound.sfxBlip(500); howtoModal.classList.remove("open"); };
+
+    const openPngs = () => {
+      sound.sfxBlip(640);
+      buildPngModalGallery();
+      pngModal.classList.add("open");
+    };
+    const closePngs = () => { sound.sfxBlip(500); pngModal.classList.remove("open"); };
+
+    document.getElementById("btn-open-howto").addEventListener("click", openHowto);
+    document.getElementById("btn-menu-howto").addEventListener("click", openHowto);
+    document.getElementById("btn-close-howto").addEventListener("click", closeHowto);
+    howtoModal.addEventListener("click", (e) => { if (e.target === howtoModal) closeHowto(); });
+
+    document.getElementById("btn-open-pngs").addEventListener("click", openPngs);
+    document.getElementById("btn-menu-pngs").addEventListener("click", openPngs);
+    document.getElementById("btn-close-pngs").addEventListener("click", closePngs);
+    document.getElementById("btn-download-all-24").addEventListener("click", downloadAll24CharacterPngs);
+    pngModal.addEventListener("click", (e) => { if (e.target === pngModal) closePngs(); });
+
+    window.addEventListener("load", () => {
+      loadGame();
+      setBackground("cafe");
+      updateHud();
+      syncMusicLabels();
+    });
+  </script>
+</body>
+</html>
